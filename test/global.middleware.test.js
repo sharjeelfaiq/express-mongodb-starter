@@ -24,6 +24,11 @@ before(async () => {
   router.get("/boom", () => {
     throw new Error("internal failure");
   });
+  router.patch("/notifications/:id", () => {
+    const error = new Error("Cast to ObjectId failed");
+    error.name = "CastError";
+    throw error;
+  });
   applyGlobalMiddleware(app, router);
   server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
@@ -97,6 +102,12 @@ test("metrics require the operator token and count requests and errors", async (
     JSON.stringify(metrics),
     /unit-metrics-secret|internal failure/,
   );
+});
+
+test("an invalid id (Mongoose CastError) returns 400, not 500", async () => {
+  const response = await request("/notifications/abc", { method: "PATCH" });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).message, "Invalid id");
 });
 
 test("production error serialization omits stacks", () => {

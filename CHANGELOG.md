@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An invalid ID in the URL (for example `PATCH /api/v1/notifications/abc`) now returns 400 "Invalid id" instead of 500. The global error handler maps Mongoose `CastError`s, which carry no `statusCode`, to 400 (#150, closes #145).
 - OTP codes can now be `999999`. `generateOtp` called `crypto.randomInt(100000, 999999)`, and the upper bound is exclusive, so the top of the six digit range was never issued (#149, closes #148).
 - `connectDatabase` adds its `error`, `disconnected` and `SIGINT` listeners once, so a reconnect no longer logs each MongoDB error twice or stacks SIGINT handlers. A failed startup connection is logged once, by `src/app.js`, instead of also as "Async handler error" (closes #122).
 - Corrected the error message when a verification email cannot be sent during signup or a resend (#125, closes #117).

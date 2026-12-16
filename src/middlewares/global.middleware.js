@@ -49,9 +49,12 @@ const rejectUntrustedWrites = (req, _res, next) => {
 };
 
 const serializeError = (err, nodeEnv = NODE_ENV) => {
+  // Mongoose throws a CastError (with no statusCode) when a route ID is not
+  // a valid ObjectId. That is the client's mistake, not a server failure.
+  const isCastError = err.name === "CastError";
   const errorResponse = {
-    status: err.statusCode || 500,
-    message: err.message || "Something went wrong",
+    status: err.statusCode || (isCastError ? 400 : 500),
+    message: isCastError ? "Invalid id" : err.message || "Something went wrong",
   };
 
   if (nodeEnv !== "production") {
