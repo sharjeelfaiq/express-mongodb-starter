@@ -1,8 +1,8 @@
-import { randomInt } from "crypto";
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 
 export async function generateOtp() {
-  const rawOtp = randomInt(100000, 999999).toString();
+  const rawOtp = crypto.randomInt(100000, 1000000).toString();
 
   const salt = await bcrypt.genSalt(10);
   const hashedOtp = await bcrypt.hash(rawOtp, salt);

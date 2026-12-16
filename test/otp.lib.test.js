@@ -1,6 +1,7 @@
 import "./helpers/env.js";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 
 import { generateOtp } from "#lib/otp.lib.js";
@@ -28,4 +29,21 @@ test("generateOtp issues a fresh salt for each hash", async () => {
   const second = await generateOtp();
 
   assert.notEqual(first.hashedOtp, second.hashedOtp);
+});
+
+test("generateOtp can issue 999999, the top of the six digit range", async () => {
+  const randomInt = mock.method(crypto, "randomInt", (min, max) => {
+    assert.equal(min, 100000);
+    // The upper bound of crypto.randomInt is exclusive, so it must be
+    // one past the largest six digit code.
+    assert.equal(max, 1000000);
+    return max - 1;
+  });
+
+  try {
+    const { rawOtp } = await generateOtp();
+    assert.equal(rawOtp, "999999");
+  } finally {
+    randomInt.mock.restore();
+  }
 });
