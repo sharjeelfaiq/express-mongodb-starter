@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Security, action may be needed:** with `NODE_ENV=production`, the API now refuses to start when `JWT_SECRET_KEY` is the example value from `.env.example` or shorter than 32 characters. Anyone who knows the secret can sign tokens and sign in as any user, and the example value is public. The startup error now also says why a variable is invalid, for example `- JWT_SECRET_KEY: In production, use a random secret of at least 32 characters, not the example value`. **Action needed:** if your production secret is short, replace it, for example with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Changing the secret signs everyone out. Development and tests still accept short secrets (#PR).
+- **Security, action may be needed:** with `NODE_ENV=production`, the API now refuses to start when `JWT_SECRET_KEY` is the example value from `.env.example` or shorter than 32 characters. Anyone who knows the secret can sign tokens and sign in as any user, and the example value is public. The startup error now also says why a variable is invalid, for example `- JWT_SECRET_KEY: In production, use a random secret of at least 32 characters, not the example value`. **Action needed:** if your production secret is short, replace it, for example with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Changing the secret signs everyone out. Development and tests still accept short secrets (#158).
 
 ## 4.2.0 (2026-12-17)
 
