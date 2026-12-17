@@ -126,6 +126,11 @@ export const sendEmail = async (type, options) => {
   const { email, subject, ...variables } = options;
   if (!email || !subject)
     throw createError(400, "Email and subject are required.");
+  // Nodemailer sends to every address in an array or in a comma or semicolon
+  // separated string. Each email here is for one account, so refuse anything
+  // that could add a second recipient.
+  if (typeof email !== "string" || /[,;]/.test(email))
+    throw createError(400, "Email must be a single address.");
 
   const template = await getEmailTemplate(type);
   // Every template can use ${APP_NAME} and ${YEAR} (for the footer).

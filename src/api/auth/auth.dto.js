@@ -63,4 +63,13 @@ const forgotPasswordDto = Joi.object({
   email: emailValidation.required(),
 });
 
-export { signupDto, signinDto, forgotPasswordDto };
+const resetPasswordDto = Joi.object({
+  token: Joi.string().required().messages({
+    "string.base": "Token should be a type of text.",
+    "string.empty": "Token should not be empty.",
+    "any.required": "Token is required.",
+  }),
+  password: passwordValidation.required(),
+});
+
+export { signupDto, signinDto, forgotPasswordDto, resetPasswordDto };

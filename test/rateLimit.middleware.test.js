@@ -68,7 +68,11 @@ const signin = { email: "someone@example.com", password: "password123" };
 
 const attemptRoutes = [
   ["/auth/signin", { body: signin }, 401],
-  ["/auth/reset-password", { method: "PATCH", body: { token: "t" } }, 200],
+  [
+    "/auth/reset-password",
+    { method: "PATCH", body: { token: "t", password: "password123" } },
+    200,
+  ],
   ["/otp/verify", { body: { email: "a@example.com", otp: "123456" } }, 200],
 ];
 
@@ -136,7 +140,7 @@ test("hitting one limit leaves other routes working", async () => {
     (
       await send("/auth/reset-password", {
         method: "PATCH",
-        body: { token: "t" },
+        body: { token: "t", password: "password123" },
       })
     ).status,
     200,
