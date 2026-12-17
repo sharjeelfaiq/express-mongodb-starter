@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 4.3.0 (2026-12-17)
+
 - **Security:** `POST /auth/forgot-password`, `PATCH /auth/reset-password`, `POST /otp/send`, `POST /otp/verify` and `POST /email/send-verification-email` now validate their request body and answer 400 "Validation failed: ..." for a missing field or a value of the wrong type. `email` must be one address, `otp` exactly 6 digits, and a new password follows the signup rule (at least 6 characters). `sendEmail` also refuses a recipient that is not a single address (an array, or a list separated by commas or semicolons). If you started from an earlier version, apply this change (#157, closes #146, closes #147).
 - **Security, action may be needed:** with `NODE_ENV=production`, the API now refuses to start when `JWT_SECRET_KEY` is the example value from `.env.example` or shorter than 32 characters. Anyone who knows the secret can sign tokens and sign in as any user, and the example value is public. The startup error now also says why a variable is invalid, for example `- JWT_SECRET_KEY: In production, use a random secret of at least 32 characters, not the example value`. **Action needed:** if your production secret is short, replace it, for example with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`. Changing the secret signs everyone out. Development and tests still accept short secrets (#158).
 - **Security:** `POST /auth/signin` no longer answers faster for an email or username that has no account. It answered in about 12 ms instead of about 107 ms for a wrong password, so the response time showed which accounts exist. Sign-in now runs the bcrypt check against a hash of a random value with the same cost factor, so both cases take about the same time (#159).
