@@ -60,3 +60,66 @@ test("envFileLoaded is true when a .env file was loaded", async () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+// Loads env.config.js in a child process with these variables on top of
+// helpers/env.js, from a folder with no .env file.
+const loadEnv = (overrides) =>
+  new Promise((resolve) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "env-config-secret-"));
+    const child = spawn(
+      process.execPath,
+      [
+        "--input-type=module",
+        "--eval",
+        `import "${envConfigUrl.href}"; console.log("loaded");`,
+      ],
+      {
+        cwd: tmp,
+        env: { ...process.env, ...overrides },
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    child.on("exit", (code) => {
+      fs.rmSync(tmp, { recursive: true, force: true });
+      resolve({ code, stdout, stderr });
+    });
+  });
+
+const EXAMPLE_SECRET = "dummy_jwt_secret_key_change_me";
+
+test("production refuses the example JWT secret and short secrets", async () => {
+  for (const secret of [EXAMPLE_SECRET, "x", "a".repeat(31)]) {
+    const result = await loadEnv({
+      NODE_ENV: "production",
+      PORT: "8000",
+      JWT_SECRET_KEY: secret,
+    });
+    assert.equal(result.code, 1, `accepted ${JSON.stringify(secret)}`);
+    assert.match(result.stderr, /- JWT_SECRET_KEY: .*at least 32 characters/);
+    // The error names the variable but never prints its value.
+    if (secret.length > 1) assert.ok(!result.stderr.includes(secret));
+  }
+});
+
+test("production accepts a random secret of 32 characters or more", async () => {
+  const result = await loadEnv({
+    NODE_ENV: "production",
+    PORT: "8000",
+    JWT_SECRET_KEY: "k".repeat(32),
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(result.stdout.trim(), "loaded");
+});
+
+test("development and tests still accept short and example secrets", async () => {
+  for (const NODE_ENV of ["development", "test"]) {
+    for (const secret of [EXAMPLE_SECRET, "dev"]) {
+      const result = await loadEnv({ NODE_ENV, JWT_SECRET_KEY: secret });
+      assert.equal(result.code, 0, `${NODE_ENV} ${secret}: ${result.stderr}`);
+    }
+  }
+});

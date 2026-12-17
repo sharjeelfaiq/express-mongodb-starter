@@ -6,11 +6,17 @@ Express 5 and MongoDB starter API with cookie based JWT authentication, email ve
 
 ## Setup
 
-Use Node.js 24 or later (`.nvmrc` pins 24.23.0, which CI uses and the Docker image matches) and npm 10 or later. Copy `.env.example` to `.env`, set MongoDB, SMTP, Cloudinary, a strong JWT secret, and `APP_NAME` (your product name in emails), then run:
+Use Node.js 24 or later (`.nvmrc` pins 24.23.0, which CI uses and the Docker image matches) and npm 10 or later. Copy `.env.example` to `.env`, set MongoDB, SMTP, Cloudinary, a JWT secret, and `APP_NAME` (your product name in emails), then run:
 
 ```bash
 npm ci
 npm start
+```
+
+With `NODE_ENV=production`, the API refuses to start when `JWT_SECRET_KEY` is the value from `.env.example` or shorter than 32 characters, because anyone who knows the secret can sign in as any user. Generate a secret with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
 ```
 
 The server connects to MongoDB before listening. API routes are under `/api/v1`; health is at `/health` and Swagger UI at `/api-docs/`.

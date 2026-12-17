@@ -24,6 +24,23 @@ const wholeNumber = (min) =>
 const positiveInt = wholeNumber(1);
 const nonNegativeInt = wholeNumber(0);
 
+// Anyone who knows the JWT secret can sign in as any user, and the value in
+// .env.example is public. In production, refuse it and any secret too short
+// to resist guessing. Development and tests may use short secrets.
+const EXAMPLE_JWT_SECRET = "dummy_jwt_secret_key_change_me";
+const MIN_JWT_SECRET_LENGTH = 32;
+const jwtSecret = makeValidator((input) => {
+  if (
+    process.env.NODE_ENV === "production" &&
+    (input === EXAMPLE_JWT_SECRET || input.length < MIN_JWT_SECRET_LENGTH)
+  ) {
+    throw new Error(
+      `In production, use a random secret of at least ${MIN_JWT_SECRET_LENGTH} characters, not the example value`,
+    );
+  }
+  return input;
+});
+
 const validators = {
   NODE_ENV: str({
     choices: ["development", "test", "production"],
@@ -69,7 +86,9 @@ const validators = {
 
   DATABASE_URI: str({ desc: "MongoDB connection string" }),
 
-  JWT_SECRET_KEY: str({ desc: "JWT secret key" }),
+  JWT_SECRET_KEY: jwtSecret({
+    desc: "JWT secret key; in production, at least 32 random characters",
+  }),
   JWT_SHORT_EXPIRY: str({
     desc: "Lifetime of access, verification, and password reset JWTs",
   }),
@@ -104,7 +123,10 @@ const validators = {
 
 export const env = cleanEnv(process.env, validators, {
   reporter: ({ errors }) => {
-    const invalidVars = Object.keys(errors);
+    // A missing variable has no useful message; an invalid one says why.
+    const invalidVars = Object.entries(errors).map(([name, error]) =>
+      error.name === "EnvMissingError" ? name : `${name}: ${error.message}`,
+    );
 
     if (invalidVars.length) {
       process.stderr.write(
