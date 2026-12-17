@@ -2,16 +2,20 @@
 
 ## Unreleased
 
+## 4.2.0 (2026-12-17)
+
 - An invalid ID in the URL (for example `PATCH /api/v1/notifications/abc`) now returns 400 "Invalid id" instead of 500. The global error handler maps Mongoose `CastError`s, which carry no `statusCode`, to 400 (#150, closes #145).
 - OTP codes can now be `999999`. `generateOtp` called `crypto.randomInt(100000, 999999)`, and the upper bound is exclusive, so the top of the six digit range was never issued (#149, closes #148).
-- `connectDatabase` adds its `error`, `disconnected` and `SIGINT` listeners once, so a reconnect no longer logs each MongoDB error twice or stacks SIGINT handlers. A failed startup connection is logged once, by `src/app.js`, instead of also as "Async handler error" (closes #122).
+- `connectDatabase` adds its `error`, `disconnected` and `SIGINT` listeners once, so a reconnect no longer logs each MongoDB error twice or stacks SIGINT handlers. A failed startup connection is logged once, by `src/app.js`, instead of also as "Async handler error" (#129, closes #122).
 - Corrected the error message when a verification email cannot be sent during signup or a resend (#125, closes #117).
-- Documented a known gap: public endpoints reveal whether an email address is registered (user enumeration). See SECURITY.md under "Known gaps". No code changes.
+- Documented a known gap: public endpoints reveal whether an email address is registered (user enumeration). See SECURITY.md under "Known gaps". No code changes (#120).
 - `GET /health` and `GET /health/details` now share one `checkSystem()` probe (database ping, response time, and the 500 MB memory threshold), so the two endpoints cannot drift apart (#127, closes #123).
 - The startup log now says whether `.env` was loaded (`Env file: .env`, or `none (using environment variables)` when there is no file), instead of always showing `.env` (#128, closes #124).
-- `PATCH /api/v1/users/{id}` now answers 404 "User not found" when the account is deleted before the write lands, instead of 500 "User update failed". The update no longer reads the user first, so it makes one database round trip instead of two; a write that fails still reaches the error handler as a 500 (#132).
-- Renamed the Postman collection file from `Generic Backend API.postman_collection.json` to `express-mongodb-starter.postman_collection.json`, and its collection name to "Express MongoDB Starter", to match the project name. The README link points to the new file. Re-import the collection in Postman if you use it (closes #100).
+- `PATCH /api/v1/users/{id}` now answers 404 "User not found" when the account is deleted before the write lands, instead of 500 "User update failed". The update no longer reads the user first, so it makes one database round trip instead of two; a write that fails still reaches the error handler as a 500 (#135, closes #132).
+- Renamed the Postman collection file from `Generic Backend API.postman_collection.json` to `express-mongodb-starter.postman_collection.json`, and its collection name to "Express MongoDB Starter", to match the project name. The README link points to the new file. Re-import the collection in Postman if you use it (#141, closes #100).
 - Email verification for a deleted user now returns 404 "User not found" instead of 500, using the updated user returned by `updateUserById` directly (#143, closes #119).
+- The Docker image now uses `node:26.14-alpine` (#136). Local development and CI still use Node 24 (`.nvmrc`), and `engines` still allows Node 24 or later.
+- Dependency updates: mongoose 9.13.4 (#155), nodemailer 10.6.7 (#153), socket.io 4.8.4 (#137) and axios 1.22.0 (#154); dev tools eslint 10.16.0 (#138), prettier 3.10.2 (#139), TypeScript 7.0.2 (#140) and nodemon 3.1.14 (#152).
 
 ## 4.1.0 (2026-12-09)
 
