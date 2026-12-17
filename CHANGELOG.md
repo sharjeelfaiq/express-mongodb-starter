@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Security:** `POST /auth/forgot-password`, `PATCH /auth/reset-password`, `POST /otp/send`, `POST /otp/verify` and `POST /email/send-verification-email` now validate their request body and answer 400 "Validation failed: ..." for a missing field or a value of the wrong type. `email` must be one address, `otp` exactly 6 digits, and a new password follows the signup rule (at least 6 characters). `sendEmail` also refuses a recipient that is not a single address (an array, or a list separated by commas or semicolons). If you started from an earlier version, apply this change (#PR, closes #146, closes #147).
+- **Security:** `POST /auth/forgot-password`, `PATCH /auth/reset-password`, `POST /otp/send`, `POST /otp/verify` and `POST /email/send-verification-email` now validate their request body and answer 400 "Validation failed: ..." for a missing field or a value of the wrong type. `email` must be one address, `otp` exactly 6 digits, and a new password follows the signup rule (at least 6 characters). `sendEmail` also refuses a recipient that is not a single address (an array, or a list separated by commas or semicolons). If you started from an earlier version, apply this change (#157, closes #146, closes #147).
 
 ## 4.2.0 (2026-12-17)
 
