@@ -103,7 +103,7 @@ Users have a `role` of `user` (the default) or `admin`. `DELETE /api/v1/users/{i
 db.users.updateOne({ email: "admin@example.com" }, { $set: { role: "admin" } });
 ```
 
-OTP verification checks expiry immediately and atomically consumes a matching OTP. A code can be used once. Failed signup mail delivery removes the newly created user; failed OTP mail delivery removes the newly created OTP.
+OTP verification checks expiry immediately and atomically consumes a matching OTP. A code can be used once. Routes that read an email address, a token, an OTP or a new password validate their body and answer 400 for a missing field or a wrong type, and emails go to one address only. Failed signup mail delivery removes the newly created user; failed OTP mail delivery removes the newly created OTP.
 
 ### Real-time notifications (Socket.io)
 
