@@ -208,6 +208,7 @@ components:
           $ref: "#/components/schemas/Email"
         otp:
           type: string
+          pattern: "^[0-9]{6}$"
           example: "123456"
     UserListResponse:
       type: object
@@ -621,6 +622,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StatusMessageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
         "429":
@@ -672,6 +675,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
         "429":

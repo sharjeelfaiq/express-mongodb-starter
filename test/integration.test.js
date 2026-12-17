@@ -875,3 +875,47 @@ test("validated endpoints answer 400 when the request has no JSON body", async (
     assert.match(response.body.message, /^Validation failed/);
   }
 });
+
+test("email routes send to one address only, never to a list", async () => {
+  await makeUser("list-victim@example.com");
+  const list = ["list-victim@example.com", "attacker@example.net"];
+  for (const path of [
+    "/api/v1/auth/forgot-password",
+    "/api/v1/otp/send",
+    "/api/v1/email/send-verification-email",
+  ]) {
+    sent = [];
+    for (const email of [list, { 0: "list-victim@example.com" }, 42]) {
+      const response = await request(path, { method: "POST", body: { email } });
+      assert.equal(response.status, 400, `${path} ${JSON.stringify(email)}`);
+      assert.match(response.body.message, /^Validation failed/);
+    }
+    assert.equal(
+      (await request(path, { method: "POST", body: {} })).status,
+      400,
+    );
+    assert.deepEqual(sent, [], `${path} sent an email`);
+  }
+});
+
+test("reset password and OTP verify validate their bodies", async () => {
+  const cases = [
+    ["PATCH", "/api/v1/auth/reset-password", {}],
+    ["PATCH", "/api/v1/auth/reset-password", { token: "t" }],
+    ["PATCH", "/api/v1/auth/reset-password", { token: "t", password: "abc" }],
+    [
+      "PATCH",
+      "/api/v1/auth/reset-password",
+      { token: ["t"], password: "password123" },
+    ],
+    ["POST", "/api/v1/otp/verify", { email: "a@example.com" }],
+    ["POST", "/api/v1/otp/verify", { email: "a@example.com", otp: "12345" }],
+    ["POST", "/api/v1/otp/verify", { email: "a@example.com", otp: ["123456"] }],
+    ["POST", "/api/v1/otp/verify", { email: ["a@example.com"], otp: "123456" }],
+  ];
+  for (const [method, path, body] of cases) {
+    const response = await request(path, { method, body });
+    assert.equal(response.status, 400, `${path} ${JSON.stringify(body)}`);
+    assert.match(response.body.message, /^Validation failed/);
+  }
+});

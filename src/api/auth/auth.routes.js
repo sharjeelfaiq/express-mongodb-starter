@@ -1,6 +1,11 @@
 import express from "express";
 
-import { signupDto, signinDto } from "./auth.dto.js";
+import {
+  signupDto,
+  signinDto,
+  forgotPasswordDto,
+  resetPasswordDto,
+} from "./auth.dto.js";
 import { validateDto } from "#middlewares/validation.middleware.js";
 import {
   attemptLimit,
@@ -23,10 +28,12 @@ authRoutes
   .post(
     "/forgot-password",
     emailSendLimit("forgot-password"),
+    validateDto(forgotPasswordDto),
     authController.forgotPassword,
   )
   .patch(
     "/reset-password",
     attemptLimit("reset-password"),
+    validateDto(resetPasswordDto),
     authController.resetPassword,
   );
