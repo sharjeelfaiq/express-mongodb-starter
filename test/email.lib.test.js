@@ -28,6 +28,21 @@ test("sendEmail requires a recipient and subject", async () => {
   });
 });
 
+test("sendEmail sends to exactly one address", async () => {
+  for (const email of [
+    ["a@test.dev", "b@test.dev"],
+    "a@test.dev, b@test.dev",
+    "a@test.dev;b@test.dev",
+    { address: "a@test.dev" },
+  ]) {
+    await assert.rejects(
+      sendEmail("otp-email", { email, subject: "s", otpCode: "1" }),
+      { status: 400 },
+    );
+  }
+  assert.equal(sendMail.mock.callCount(), 0);
+});
+
 test("sendEmail renders the template with HTML-escaped variables", async () => {
   await sendEmail("otp-email", {
     email: "a@test.dev",
