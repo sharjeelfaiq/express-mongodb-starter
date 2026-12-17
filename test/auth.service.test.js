@@ -119,6 +119,30 @@ test("signin enforces credentials and email verification", async () => {
   await assert.rejects(signin("Passw0rd!"), { status: 403 }); // unverified
 });
 
+test("signin checks a password even when the user does not exist", async () => {
+  // Learn the cost factor signup uses, so the dummy check costs the same.
+  mock.method(userRepository, "findUserByEmail", async () => null);
+  const create = mock.method(userRepository, "createUser", async () => ({
+    _id: "u1",
+  }));
+  setTestEmailSender(async () => true);
+  await signup();
+  const signupRounds = bcrypt.getRounds(create.mock.calls[0].arguments[3]);
+
+  mock.method(userRepository, "findUserByEmailOrUsername", async () => null);
+  const compare = mock.method(bcrypt, "compare");
+  const attempt = "not-the-real-one";
+
+  await assert.rejects(
+    authService.signin({ email: "nobody@test.dev", password: attempt }),
+    { status: 401, message: "Invalid email or password." },
+  );
+  assert.equal(compare.mock.callCount(), 1);
+  const [compared, hash] = compare.mock.calls[0].arguments;
+  assert.equal(compared, attempt);
+  assert.equal(bcrypt.getRounds(hash), signupRounds);
+});
+
 test("signin issues an access token and starts a session", async () => {
   const password = await bcrypt.hash("Passw0rd!", 4);
   mock.method(userRepository, "findUserByEmailOrUsername", async () => ({

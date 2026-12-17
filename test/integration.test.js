@@ -875,3 +875,33 @@ test("validated endpoints answer 400 when the request has no JSON body", async (
     assert.match(response.body.message, /^Validation failed/);
   }
 });
+
+test("sign-in takes about as long for an unknown email as for a wrong password", async () => {
+  const user = await UserModel.create({
+    firstName: "Time",
+    lastName: "Check",
+    email: "timing@example.com",
+    // The cost factor signup uses, so the check takes as long as for real users.
+    password: await bcrypt.hash("password123", 10),
+    isEmailVerified: true,
+  });
+  const average = async (email) => {
+    const start = performance.now();
+    for (let i = 0; i < 5; i += 1) {
+      const response = await request("/api/v1/auth/signin", {
+        method: "POST",
+        body: { email, password: "wrong-password" },
+      });
+      assert.equal(response.status, 401);
+    }
+    return (performance.now() - start) / 5;
+  };
+  await average(user.email); // warm up
+  const known = await average(user.email);
+  const unknown = await average("no-account@example.com");
+  // Before the fix, an unknown email answered about 10 times faster.
+  assert.ok(
+    unknown > known * 0.5,
+    `unknown ${unknown.toFixed(1)} ms vs known ${known.toFixed(1)} ms`,
+  );
+});

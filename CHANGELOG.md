@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Security:** `POST /auth/signin` no longer answers faster for an email or username that has no account. It answered in about 12 ms instead of about 107 ms for a wrong password, so the response time showed which accounts exist. Sign-in now runs the bcrypt check against a hash of a random value with the same cost factor, so both cases take about the same time (#159).
+
 ## 4.2.0 (2026-12-17)
 
 - An invalid ID in the URL (for example `PATCH /api/v1/notifications/abc`) now returns 400 "Invalid id" instead of 500. The global error handler maps Mongoose `CastError`s, which carry no `statusCode`, to 400 (#150, closes #145).

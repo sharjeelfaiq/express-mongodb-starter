@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import createError from "http-errors";
 import bcrypt from "bcryptjs";
 
@@ -20,6 +21,14 @@ const { BACKEND_URL, FRONTEND_URL, COOKIE_LONG_EXPIRY } = env;
 // if it arrives this soon after the rotation, instead of being treated as a
 // stolen token.
 export const REFRESH_REUSE_GRACE_MS = 10_000;
+
+// Sign-in compares the password against this hash when the user does not
+// exist, so an unknown email takes as long as a wrong password and the
+// response time does not reveal which emails are registered. It hashes a
+// random value with signup's cost factor (10). Hashing starts when this
+// module loads and runs in the background, so the first sign-in does not
+// pay for it.
+const timingHash = bcrypt.hash(crypto.randomUUID(), 10);
 
 const sessionEnded = () =>
   createError(401, "Your session has ended. Please sign in again.");
@@ -139,7 +148,10 @@ export const authService = {
       email,
       username,
     });
-    if (!existingUser) throw createError(401, "Invalid email or password.");
+    if (!existingUser) {
+      await bcrypt.compare(password, await timingHash);
+      throw createError(401, "Invalid email or password.");
+    }
 
     const isValid = await bcrypt.compare(password, existingUser.password);
     if (!isValid) throw createError(401, "Invalid email or password.");
