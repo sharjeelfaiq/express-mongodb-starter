@@ -82,7 +82,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and [CHANGE
 
 ## Contributing
 
-Contributions are welcome. Issues labeled [good first issue](https://github.com/sharjeelfaiq/express-mongodb-starter/labels/good%20first%20issue) and [help wanted](https://github.com/sharjeelfaiq/express-mongodb-starter/labels/help%20wanted) are good places to start. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md), then browse [good first issues](https://github.com/sharjeelfaiq/express-mongodb-starter/labels/good%20first%20issue) or [help wanted issues](https://github.com/sharjeelfaiq/express-mongodb-starter/labels/help%20wanted). The [roadmap](https://github.com/sharjeelfaiq/express-mongodb-starter/issues/168) shows planned work and priorities. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
