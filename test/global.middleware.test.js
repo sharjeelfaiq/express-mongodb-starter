@@ -110,10 +110,31 @@ test("an invalid id (Mongoose CastError) returns 400, not 500", async () => {
   assert.equal((await response.json()).message, "Invalid id");
 });
 
-test("production error serialization omits stacks", () => {
-  const error = new Error("failure");
-  assert.equal(serializeError(error, "production").stack, undefined);
-  assert.equal(serializeError(error, "test").stack, error.stack);
+test("production error serialization omits stacks and hides unexpected messages", () => {
+  const error = new Error("E11000 duplicate key error");
+  assert.deepEqual(serializeError(error, "production"), {
+    status: 500,
+    message: "Something went wrong",
+  });
+
+  const httpError = createError(500, "Failed to send email.");
+  assert.deepEqual(serializeError(httpError, "production"), {
+    status: 500,
+    message: "Failed to send email.",
+  });
+
+  const castError = new Error("Cast to ObjectId failed");
+  castError.name = "CastError";
+  assert.deepEqual(serializeError(castError, "production"), {
+    status: 400,
+    message: "Invalid id",
+  });
+
+  assert.deepEqual(serializeError(error, "development"), {
+    status: 500,
+    message: "E11000 duplicate key error",
+    stack: error.stack,
+  });
 });
 
 test("5xx errors are forwarded to the registered reporter", async () => {
