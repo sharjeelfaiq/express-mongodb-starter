@@ -4,6 +4,7 @@
 
 - `DELETE /api/v1/users/{id}` (`userService.deleteById`) now also deletes the user's notifications, sessions, and OTPs when the user exists, instead of leaving orphaned records in the database (#144, closes #134).
 - Added roadmap and starter-issue links to the README contributor guide.
+- Reject passwords longer than 72 UTF-8 bytes during signup and password reset (#171, closes #160).
 
 ## 4.3.0 (2026-12-17)
 

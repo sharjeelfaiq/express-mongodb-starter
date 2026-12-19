@@ -149,6 +149,7 @@ components:
           type: string
           format: password
           minLength: 6
+          description: Maximum length is 72 bytes when encoded as UTF-8.
           example: "Pa$$w0rd!"
     SigninRequest:
       type: object
@@ -190,6 +191,7 @@ components:
           type: string
           format: password
           minLength: 6
+          description: Maximum length is 72 bytes when encoded as UTF-8.
           example: "N3wPa$$word"
     EmailRequest:
       type: object

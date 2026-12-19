@@ -34,6 +34,18 @@ const passwordValidation = Joi.string().trim().min(6).messages({
   "any.required": "Password is required.",
 });
 
+const maxBytes = (limit, message) => (value, helpers) => {
+  if (Buffer.byteLength(value, "utf8") > limit) {
+    return helpers.message(message);
+  }
+
+  return value;
+};
+
+const newPasswordValidation = passwordValidation.custom(
+  maxBytes(72, "Password must be at most 72 bytes long."),
+);
+
 const isRememberedValidation = Joi.boolean().messages({
   "boolean.base": "Is remembered should be a type of boolean.",
   "any.required": "A boolean value of isRemembered field is required.",
@@ -44,7 +56,7 @@ const signupDto = Joi.object({
   lastName: lastNameValidation.required(),
   email: emailValidation.required(),
   username: usernameValidation.optional(),
-  password: passwordValidation.required(),
+  password: newPasswordValidation.required(),
 });
 
 const signinDto = Joi.object({
@@ -69,7 +81,7 @@ const resetPasswordDto = Joi.object({
     "string.empty": "Token should not be empty.",
     "any.required": "Token is required.",
   }),
-  password: passwordValidation.required(),
+  password: newPasswordValidation.required(),
 });
 
 export { signupDto, signinDto, forgotPasswordDto, resetPasswordDto };

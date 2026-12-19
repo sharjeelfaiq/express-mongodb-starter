@@ -949,3 +949,105 @@ test("sign-in takes about as long for an unknown email as for a wrong password",
     `unknown ${unknown.toFixed(1)} ms vs known ${known.toFixed(1)} ms`,
   );
 });
+
+test("signup and reset password enforce the 72-byte UTF-8 limit", async () => {
+  // Signup: exactly 72 bytes is accepted.
+  const acceptedSignup = await request("/api/v1/auth/signup", {
+    method: "POST",
+    body: {
+      firstName: "Exact",
+      lastName: "Limit",
+      email: "exact-limit@example.com",
+      password: "a".repeat(72),
+    },
+  });
+  assert.equal(acceptedSignup.status, 201);
+
+  // Signup: 73 ASCII bytes is rejected.
+  const longSignup = await request("/api/v1/auth/signup", {
+    method: "POST",
+    body: {
+      firstName: "Too",
+      lastName: "Long",
+      email: "too-long@example.com",
+      password: "a".repeat(73),
+    },
+  });
+  assert.equal(longSignup.status, 400);
+  assert.match(
+    longSignup.body.message,
+    /Password must be at most 72 bytes long/,
+  );
+
+  // 37 occurrences of é are 74 bytes in UTF-8.
+  const unicodeSignup = await request("/api/v1/auth/signup", {
+    method: "POST",
+    body: {
+      firstName: "Unicode",
+      lastName: "Limit",
+      email: "unicode-limit@example.com",
+      password: "é".repeat(37),
+    },
+  });
+  assert.equal(unicodeSignup.status, 400);
+  assert.match(
+    unicodeSignup.body.message,
+    /Password must be at most 72 bytes long/,
+  );
+
+  // Create a user and obtain a real password-reset token.
+  const owner = await makeUser("byte-reset@example.com");
+  const forgot = await request("/api/v1/auth/forgot-password", {
+    method: "POST",
+    body: { email: owner.email },
+  });
+  assert.equal(forgot.status, 200);
+
+  const token = sent.at(-1).options.resetToken;
+
+  // Reset: 73 bytes is rejected.
+  const longReset = await request("/api/v1/auth/reset-password", {
+    method: "PATCH",
+    body: { token, password: "b".repeat(73) },
+  });
+  assert.equal(longReset.status, 400);
+  assert.match(
+    longReset.body.message,
+    /Password must be at most 72 bytes long/,
+  );
+
+  // Reset: 37 é characters (74 UTF-8 bytes) is rejected.
+  const unicodeReset = await request("/api/v1/auth/reset-password", {
+    method: "PATCH",
+    body: { token, password: "é".repeat(37) },
+  });
+  assert.equal(unicodeReset.status, 400);
+  assert.match(
+    unicodeReset.body.message,
+    /Password must be at most 72 bytes long/,
+  );
+
+  // The same token remains usable because invalid requests never reach
+  // the reset-password service.
+  const acceptedReset = await request("/api/v1/auth/reset-password", {
+    method: "PATCH",
+    body: { token, password: "c".repeat(72) },
+  });
+  assert.equal(acceptedReset.status, 200);
+});
+
+test("signin does not reject passwords longer than 72 bytes at validation", async () => {
+  const user = await makeUser("long-signin@example.com");
+
+  const response = await request("/api/v1/auth/signin", {
+    method: "POST",
+    body: {
+      email: user.email,
+      password: "x".repeat(73),
+    },
+  });
+
+  // The request reaches authentication and fails due to wrong credentials,
+  // not because of DTO validation.
+  assert.equal(response.status, 401);
+});
