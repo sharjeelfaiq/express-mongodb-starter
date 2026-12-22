@@ -14,7 +14,7 @@ const options = {
     openapi: "3.0.0",
     info: {
       title: "Backend API v4.1.0",
-      version: "4.3.0",
+      version: "4.4.0",
       description:
         "Express 5 and MongoDB starter API. Authentication uses an HTTP-only access cookie; operator metrics require a separate bearer token. Browsers may send credentialed requests only from CORS_ORIGINS (or FRONTEND_URL), and any POST, PUT, PATCH, or DELETE whose Origin is not one of those or BACKEND_URL returns 403 (Cross-site request blocked).",
     },

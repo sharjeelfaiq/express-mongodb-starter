@@ -2,17 +2,15 @@
 
 ## Unreleased
 
-<<<<<<< HEAD
-<<<<<<< HEAD
+## 4.4.0 (2026-12-22)
+
+- **Client-visible:** `POST /auth/signup` and `PATCH /auth/reset-password` now reject passwords longer than 72 UTF-8 bytes with 400 "Validation failed: Password must be at most 72 bytes long." bcrypt ignores every byte after the 72nd, so a longer password used to be accepted, but only its first 72 bytes were checked at sign-in. Existing accounts are not affected, and sign-in does not apply the new limit (#171, closes #160).
+- **Client-visible:** with `NODE_ENV=production`, an unexpected error (one with no `statusCode`) now returns "Something went wrong" instead of its raw message, which could reveal internal details. Errors created with `http-errors` keep their message, a Mongoose `CastError` still returns 400 "Invalid id", and the server log still records the full error (#170, closes #162).
 - `DELETE /api/v1/users/{id}` (`userService.deleteById`) now also deletes the user's notifications, sessions, and OTPs when the user exists, instead of leaving orphaned records in the database (#144, closes #134).
-=======
-- Hide unexpected error messages in production responses by returning "Something went wrong" when an error has no `statusCode`, while keeping `http-errors` messages, `CastError` 400 mapping, and full server logs (#164, closes #162).
->>>>>>> 19e3f0c (fix(errors): hide unexpected error messages in production responses)
-=======
-- Hide unexpected error messages in production responses by returning "Something went wrong" when an error has no `statusCode`, while keeping `http-errors` messages, `CastError` 400 mapping, and full server logs (#170, closes #162).
->>>>>>> a2869b0 (chore: fix PR number in CHANGELOG and remove blank line in serializeError)
-- Added roadmap and starter-issue links to the README contributor guide.
-- Reject passwords longer than 72 UTF-8 bytes during signup and password reset (#171, closes #160).
+- Added roadmap and starter-issue links to the README contributor guide (#169).
+- Fixed leftover merge-conflict markers in this changelog.
+
+Thanks to @Rkings800 (#144, #170) and @rodrigoDearo (#171) for their contributions to this release.
 
 ## 4.3.0 (2026-12-17)
 
