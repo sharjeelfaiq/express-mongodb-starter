@@ -5,7 +5,7 @@
 ## 4.4.0 (2026-12-22)
 
 - **Client-visible:** `POST /auth/signup` and `PATCH /auth/reset-password` now reject passwords longer than 72 UTF-8 bytes with 400 "Validation failed: Password must be at most 72 bytes long." bcrypt ignores every byte after the 72nd, so a longer password used to be accepted, but only its first 72 bytes were checked at sign-in. Existing accounts are not affected, and sign-in does not apply the new limit (#171, closes #160).
-- **Client-visible:** with `NODE_ENV=production`, an unexpected error (one with no `statusCode`) now returns "Something went wrong" instead of its raw message, which could reveal internal details. Errors created with `http-errors` keep their message, a Mongoose `CastError` still returns 400 "Invalid id", and the server log still records the full error (#170, closes #162).
+- **Client-visible:** with `NODE_ENV=production`, an unexpected error (one with no `statusCode`) now returns "Something went wrong" instead of its raw message, which could reveal internal details. Errors created with `http-errors` keep their message, and a Mongoose `CastError` still returns 400 "Invalid id". In production, the server log records the original message only for errors that pass through `handlePromise`, and never the stack trace. Register an error reporter with `setErrorReporter` to receive the full error (#170, closes #162).
 - `DELETE /api/v1/users/{id}` (`userService.deleteById`) now also deletes the user's notifications, sessions, and OTPs when the user exists, instead of leaving orphaned records in the database (#144, closes #134).
 - Added roadmap and starter-issue links to the README contributor guide (#169).
 - Fixed leftover merge-conflict markers in this changelog.
