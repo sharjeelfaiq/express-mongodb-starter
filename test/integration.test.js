@@ -229,7 +229,12 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
       const notificationIndexes = await NotificationModel.collection.indexes();
       assert.equal(
         notificationIndexes.some(
-          (index) => index.key.user === 1 && index.key.createdAt === -1,
+          (index) =>
+            JSON.stringify(Object.entries(index.key)) ===
+            JSON.stringify([
+              ["user", 1],
+              ["createdAt", -1],
+            ]),
         ),
         true,
       );
