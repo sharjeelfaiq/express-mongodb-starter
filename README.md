@@ -33,7 +33,7 @@ Keep the token private and use HTTPS or a trusted private network. Counters rese
 
 ### Error reporting
 
-Server errors (HTTP 5xx) are logged and can also be forwarded to an error-tracking service. The API ships no vendor SDK: register a reporter with `setErrorReporter(fn)` from `src/lib/errorReporter.lib.js` (for example in `src/app.js`, wrapping Sentry) and it receives the error plus `{ status, method, path, dsn }` for every 5xx response. `dsn` is the optional `ERROR_TRACKING_DSN` setting, empty when unset. Without a registered reporter nothing is sent anywhere. A reporter that throws is logged and never changes the response. 4xx errors are not reported.
+Server errors (HTTP 5xx) are logged, unexpected ones with their original message and stack trace even when production hides these from the client, and can also be forwarded to an error-tracking service. The API ships no vendor SDK: register a reporter with `setErrorReporter(fn)` from `src/lib/errorReporter.lib.js` (for example in `src/app.js`, wrapping Sentry) and it receives the error plus `{ status, method, path, dsn }` for every 5xx response. `dsn` is the optional `ERROR_TRACKING_DSN` setting, empty when unset. Without a registered reporter nothing is sent anywhere. A reporter that throws is logged and never changes the response. 4xx errors are not reported.
 
 ### Browser origins (CORS and CSRF)
 

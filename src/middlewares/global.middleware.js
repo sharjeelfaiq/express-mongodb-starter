@@ -48,17 +48,18 @@ const rejectUntrustedWrites = (req, _res, next) => {
   next();
 };
 
-const serializeError = (err, nodeEnv = NODE_ENV) => {
-  // Mongoose throws a CastError (with no statusCode) when a route ID is not
-  // a valid ObjectId. That is the client's mistake, not a server failure.
-  const isCastError = err.name === "CastError";
-  const isUnexpectedError = !err.statusCode && !isCastError;
+// Mongoose throws a CastError (with no statusCode) when a route ID is not
+// a valid ObjectId. That is the client's mistake, not a server failure.
+const isCastError = (err) => err.name === "CastError";
 
+const isUnexpectedError = (err) => !err.statusCode && !isCastError(err);
+
+const serializeError = (err, nodeEnv = NODE_ENV) => {
   const errorResponse = {
-    status: err.statusCode || (isCastError ? 400 : 500),
-    message: isCastError
+    status: err.statusCode || (isCastError(err) ? 400 : 500),
+    message: isCastError(err)
       ? "Invalid id"
-      : nodeEnv === "production" && isUnexpectedError
+      : nodeEnv === "production" && isUnexpectedError(err)
         ? "Something went wrong"
         : err.message || "Something went wrong",
   };
@@ -74,7 +75,13 @@ const serializeError = (err, nodeEnv = NODE_ENV) => {
 const errorHandler = async (err, req, res, __) => {
   const errorResponse = serializeError(err);
 
-  logger.error(JSON.stringify(errorResponse, null, 2));
+  // In production the response hides the details of an unexpected error, so
+  // log the original error instead of the response.
+  logger.error(
+    isUnexpectedError(err)
+      ? err.stack || err.message || String(err)
+      : JSON.stringify(errorResponse, null, 2),
+  );
   if (errorResponse.status >= 500) {
     await reportError(err, {
       status: errorResponse.status,

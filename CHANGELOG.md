@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The server log now records the original error with its stack trace for every unexpected error (one with no `statusCode` that is not a Mongoose `CastError`). Since 4.4.0, production logged only "Something went wrong" for some of them, and never the stack. Responses do not change: in production, clients still get only "Something went wrong". Error messages can contain user data, such as an email address in a MongoDB duplicate key error, so restrict who can read your logs (#176, closes #174).
+
 ## 4.4.0 (2026-12-22)
 
 - **Client-visible:** `POST /auth/signup` and `PATCH /auth/reset-password` now reject passwords longer than 72 UTF-8 bytes with 400 "Validation failed: Password must be at most 72 bytes long." bcrypt ignores every byte after the 72nd, so a longer password used to be accepted, but only its first 72 bytes were checked at sign-in. Existing accounts are not affected, and sign-in does not apply the new limit (#171, closes #160).
