@@ -37,7 +37,7 @@ ESM-only Express 5 + Mongoose API. Internal imports use the `imports` map in `pa
 - Express 5's `req.query` is read-only — validate in place, never assign to it. Global validation runs before route matching, so it does not inspect `req.params` values.
 - Ownership/authorization uses `requireOwner("<param>")`, `requireOwnerOrRole("<param>", "<role>")`, and `verifyAuthRole(...)` from `src/middlewares/auth.middleware.js`. `verifyAuthRole` loads the user and checks the stored `role` (`user` or `admin`) on every request; access tokens carry no role. No API route sets `role`. `GET /users` is admin only and `GET /users/:id` is owner or admin, so user records (email, `role`) are never shown to other regular users.
 - Access tokens carry `tv`, the user's `tokenVersion` when issued (`select: false` on the model; read it with `findUserForAuth`). `verifyAccessToken` loads the user on every request and returns 401 when the user is gone or the version differs. Sign-out (`revokeAccessTokens`) and password reset (`replacePasswordIfUnchanged`) raise it, ending all of the user's sessions. Tests that build an access cookie must pass `{ tv: user.tokenVersion ?? 0 }` to `generateToken`.
-- JWTs have distinct purposes (access, email verification, password reset) — see `src/lib/token.lib.js`. Password reset tokens carry a `pwd` claim (`passwordFingerprint` of the stored hash) and `resetPassword` updates with `replacePasswordIfUnchanged`, so each link works once. The access token (15 minutes) goes in an HTTP-only cookie (`COOKIE_NAME`). Sign-in also creates a session (`src/api/auth/session.model.js`) and sets a refresh cookie (`REFRESH_COOKIE_NAME`, path `/api/v1/auth`, persistent only with `isRemembered`). `POST /auth/refresh` rotates it: the refresh JWT carries `sid` and `gen`, `rotateSession` compare-and-sets the generation, and reusing an older generation ends every session (except within `REFRESH_REUSE_GRACE_MS` of the rotation). Sessions carry the user's `tokenVersion`, so raising it ends them too. The signature is `generateToken(userId, purpose, claims, expiresIn)`.
+- JWTs have distinct purposes (access, refresh, email verification, password reset) — see `src/lib/token.lib.js`. Password reset tokens carry a `pwd` claim (`passwordFingerprint` of the stored hash) and `resetPassword` updates with `replacePasswordIfUnchanged`, so each link works once. The access token (15 minutes) goes in an HTTP-only cookie (`COOKIE_NAME`). Sign-in also creates a session (`src/api/auth/session.model.js`) and sets a refresh cookie (`REFRESH_COOKIE_NAME`, path `/api/v1/auth`, persistent only with `isRemembered`). `POST /auth/refresh` rotates it: the refresh JWT carries `sid` and `gen`, `rotateSession` compare-and-sets the generation, and reusing an older generation ends every session (except within `REFRESH_REUSE_GRACE_MS` of the rotation). Sessions carry the user's `tokenVersion`, so raising it ends them too. The signature is `generateToken(userId, purpose, claims, expiresIn)`.
 - Per-route rate limits come from `src/middlewares/rateLimit.middleware.js`: `emailSendLimit(name)` (per IP and lowercased `req.body.email`), `attemptLimit(name)` (per IP), and `globalLimit()`. Give each route its own name (creating a second limiter with a name throws), so each route counts separately; the name is part of the Redis key (`rl:<name>:`). Counts live in memory, or in Redis when `REDIS_URL` is set (`src/lib/redis.lib.js` connects with top-level await at import). Route limits fail closed when Redis errors; the global limit passes. Tests call `resetRateLimits()`, and `test/integration.test.js` raises the limits through `RATE_LIMIT_*` env. `TRUST_PROXY` sets Express `trust proxy`, which decides `req.ip`.
 - Email goes through `src/lib/email.lib.js`, which exposes `setTestEmailSender` so tests stub delivery; HTML templates are in `src/views/`. `sendEmail` fills `${APP_NAME}` (env, default "Express MongoDB Starter") and `${YEAR}` in every template; `test/email.lib.test.js` fails if a template keeps an unfilled `${...}` or its OTP text disagrees with `generateOtp`.
 - File uploads: multer + Cloudinary (`upload.middleware.js`, `cloudinary.lib.js`). `avatarUploadParams` takes the upload folder from `req.user`, never from the request body. Global validation runs before multer parses multipart bodies, so `uploadFile` runs `rejectUnsafeKeys` (`validation.middleware.js`) on the parsed fields; any new multipart route needs the same.
@@ -54,16 +54,10 @@ If you find one, document it in README.md and SECURITY.md, list it here, and kee
 
 ## CodeGraph and Graphify
 
-Use CodeGraph and Graphify as complementary tools.
+Both indexes are local, gitignored, and built separately on each machine, so check that one exists before relying on it. Building or rebuilding an index is the user's decision.
 
-- CodeGraph: Primary tool for code navigation, symbol discovery, dependency tracing, implementation, debugging, refactoring, and change impact analysis.
-- Graphify: Primary tool for architectural understanding, documentation, business requirements, and cross-domain project knowledge.
+- If `.codegraph/` exists, use CodeGraph first to find code, trace callers and dependencies, and judge the impact of a change.
+- If `graphify-out/` exists, use Graphify for architecture, documentation, and requirements questions that span files.
+- If neither exists, or the answer is incomplete, use search and file reading.
 
-1. Prefer CodeGraph for routine coding tasks.
-2. Consult Graphify when broader project context is required.
-3. Use both for complex tasks involving architectural or cross-component changes.
-4. Avoid querying both tools for equivalent information.
-5. Verify graph-derived information against actual source files before modifying code.
-6. Ensure relevant indexes are current.
-7. Fall back to native search and file-reading tools when graph information is incomplete.
-8. Never treat graph output as a substitute for testing or source-code verification.
+Avoid asking both tools the same question. Graph output can be out of date or inferred, so check it against the source before changing code. It does not replace running the tests.
