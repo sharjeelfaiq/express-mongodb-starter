@@ -225,6 +225,19 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
     "ownership, editable fields, and public response hashes",
     async () => {
       const other = await makeUser("other@example.com");
+      await NotificationModel.init();
+      const notificationIndexes = await NotificationModel.collection.indexes();
+      assert.equal(
+        notificationIndexes.some(
+          (index) =>
+            JSON.stringify(Object.entries(index.key)) ===
+            JSON.stringify([
+              ["user", 1],
+              ["createdAt", -1],
+            ]),
+        ),
+        true,
+      );
       const notification = await NotificationModel.create({
         user: other._id,
         message: "private",
