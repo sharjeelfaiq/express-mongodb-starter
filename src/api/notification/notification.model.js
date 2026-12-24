@@ -29,4 +29,6 @@ const NotificationSchema = new Schema(
   },
 );
 
+NotificationSchema.index({ user: 1, createdAt: -1 });
+
 export const NotificationModel = model("Notification", NotificationSchema);

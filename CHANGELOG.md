@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a `{ user: 1, createdAt: -1 }` index on the `notifications` collection so listing and deleting a user's notifications does not scan the entire collection. Mongoose builds the index the next time the API starts, which can take a while on a large collection (closes #179).
 - The server log now records the original error with its stack trace for every unexpected error (one with no `statusCode` that is not a Mongoose `CastError`). Since 4.4.0, production logged only "Something went wrong" for some of them, and never the stack. Responses do not change: in production, clients still get only "Something went wrong". Error messages can contain user data, such as an email address in a MongoDB duplicate key error, so restrict who can read your logs (#176, closes #174).
 
 ## 4.4.0 (2026-12-22)
