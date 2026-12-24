@@ -4,16 +4,10 @@ Guidance for AI coding agents working in this repository. See CLAUDE.md for comm
 
 ## CodeGraph and Graphify
 
-Use CodeGraph and Graphify as complementary tools.
+Both indexes are local, gitignored, and built separately on each machine, so check that one exists before relying on it. Building or rebuilding an index is the user's decision.
 
-- CodeGraph: Primary tool for code navigation, symbol discovery, dependency tracing, implementation, debugging, refactoring, and change impact analysis.
-- Graphify: Primary tool for architectural understanding, documentation, business requirements, and cross-domain project knowledge.
+- If `.codegraph/` exists, use CodeGraph first to find code, trace callers and dependencies, and judge the impact of a change.
+- If `graphify-out/` exists, use Graphify for architecture, documentation, and requirements questions that span files.
+- If neither exists, or the answer is incomplete, use search and file reading.
 
-1. Prefer CodeGraph for routine coding tasks.
-2. Consult Graphify when broader project context is required.
-3. Use both for complex tasks involving architectural or cross-component changes.
-4. Avoid querying both tools for equivalent information.
-5. Verify graph-derived information against actual source files before modifying code.
-6. Ensure relevant indexes are current.
-7. Fall back to native search and file-reading tools when graph information is incomplete.
-8. Never treat graph output as a substitute for testing or source-code verification.
+Avoid asking both tools the same question. Graph output can be out of date or inferred, so check it against the source before changing code. It does not replace running the tests.
