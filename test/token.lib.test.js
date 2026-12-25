@@ -16,6 +16,19 @@ const lifetimeSeconds = (token) => {
   return exp - iat;
 };
 
+test("verifyToken rejects a token signed with another algorithm", () => {
+  const hs384Token = jwt.sign(
+    { id: "u1", purpose: "access" },
+    process.env.JWT_SECRET_KEY,
+    { algorithm: "HS384" },
+  );
+
+  assert.throws(
+    () => verifyToken(hs384Token, "access"),
+    (error) => error.status === 401,
+  );
+});
+
 test("generateToken embeds the user id and defaults to the access purpose", () => {
   const decoded = verifyToken(generateToken("user-1"));
 

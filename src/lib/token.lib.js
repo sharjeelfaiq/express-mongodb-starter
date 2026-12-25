@@ -21,6 +21,7 @@ export const generateToken = (
 ) => {
   try {
     return jwt.sign({ ...claims, id: userId, purpose }, JWT_SECRET_KEY, {
+      algorithm: "HS256",
       expiresIn,
     });
   } catch (error) {
@@ -31,7 +32,9 @@ export const generateToken = (
 
 export const verifyToken = (token, purpose = "access") => {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET_KEY);
+    const decoded = jwt.verify(token, JWT_SECRET_KEY, {
+      algorithms: ["HS256"],
+    });
     if (decoded.purpose !== purpose) throw new Error("Wrong token purpose");
     return decoded;
   } catch (error) {
