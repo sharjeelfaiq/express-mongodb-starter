@@ -29,6 +29,22 @@ before(async () => {
     error.name = "CastError";
     throw error;
   });
+  router.post("/duplicate-key", () => {
+    const error = new Error(
+      "E11000 duplicate key error collection: db.users index: username_1 dup key: { username: 'alice' }",
+    );
+    error.code = 11000;
+    error.keyPattern = { username: 1 };
+    throw error;
+  });
+  router.post("/validation-error", () => {
+    const error = new Error("User validation failed");
+    error.name = "ValidationError";
+    error.errors = {
+      firstName: { message: "First name must be at least 2 characters long" },
+    };
+    throw error;
+  });
   applyGlobalMiddleware(app, router);
   server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
@@ -110,6 +126,21 @@ test("an invalid id (Mongoose CastError) returns 400, not 500", async () => {
   assert.equal((await response.json()).message, "Invalid id");
 });
 
+test("a MongoDB duplicate key error returns 400 without leaking E11000", async () => {
+  const response = await request("/duplicate-key", { method: "POST" });
+  const body = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(body.message.includes("E11000"), false);
+  assert.match(body.message, /username/i);
+});
+
+test("a Mongoose ValidationError returns 400 with field messages", async () => {
+  const response = await request("/validation-error", { method: "POST" });
+  const body = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(body.message, "First name must be at least 2 characters long");
+});
+
 test("production error serialization omits stacks and hides unexpected messages", () => {
   const error = new Error("E11000 duplicate key error");
   assert.deepEqual(serializeError(error, "production"), {
@@ -134,6 +165,26 @@ test("production error serialization omits stacks and hides unexpected messages"
     status: 500,
     message: "E11000 duplicate key error",
     stack: error.stack,
+  });
+
+  const duplicateKeyError = new Error(
+    "E11000 duplicate key error collection: db.users index: username_1 dup key: { username: 'alice' }",
+  );
+  duplicateKeyError.code = 11000;
+  duplicateKeyError.keyPattern = { username: 1 };
+  const serializedDuplicate = serializeError(duplicateKeyError, "production");
+  assert.equal(serializedDuplicate.status, 400);
+  assert.equal(serializedDuplicate.message.includes("E11000"), false);
+  assert.equal("stack" in serializedDuplicate, false);
+
+  const validationError = new Error("User validation failed");
+  validationError.name = "ValidationError";
+  validationError.errors = {
+    firstName: { message: "First name must be at least 2 characters long" },
+  };
+  assert.deepEqual(serializeError(validationError, "production"), {
+    status: 400,
+    message: "First name must be at least 2 characters long",
   });
 });
 

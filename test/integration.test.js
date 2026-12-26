@@ -1064,3 +1064,34 @@ test("signin does not reject passwords longer than 72 bytes at validation", asyn
   // not because of DTO validation.
   assert.equal(response.status, 401);
 });
+
+test("signup with a taken username returns 400", async () => {
+  const first = await request("/api/v1/auth/signup", {
+    method: "POST",
+    body: {
+      firstName: "Alice",
+      lastName: "Tester",
+      email: "taken-user-1@example.com",
+      username: "takenname",
+      password: "password123",
+    },
+  });
+  assert.equal(first.status, 201);
+
+  const second = await request("/api/v1/auth/signup", {
+    method: "POST",
+    body: {
+      firstName: "Bob",
+      lastName: "Tester",
+      email: "taken-user-2@example.com",
+      username: "takenname",
+      password: "password123",
+    },
+  });
+  assert.equal(second.status, 400);
+  assert.equal(second.body.message.includes("E11000"), false);
+  assert.equal(
+    await UserModel.exists({ email: "taken-user-2@example.com" }),
+    null,
+  );
+});

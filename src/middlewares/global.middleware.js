@@ -52,16 +52,50 @@ const rejectUntrustedWrites = (req, _res, next) => {
 // a valid ObjectId. That is the client's mistake, not a server failure.
 const isCastError = (err) => err.name === "CastError";
 
-const isUnexpectedError = (err) => !err.statusCode && !isCastError(err);
+const isValidationError = (err) => err.name === "ValidationError";
+
+const isDuplicateKeyError = (err) => err.code === 11000;
+
+const isUnexpectedError = (err) =>
+  !err.statusCode &&
+  !isCastError(err) &&
+  !isDuplicateKeyError(err) &&
+  !isValidationError(err);
+
+const duplicateKeyMessage = (err) => {
+  const field = Object.keys(err.keyPattern ?? {})[0];
+  return field
+    ? `This ${field} is already in use.`
+    : "This value is already in use.";
+};
+
+const validationErrorMessage = (err) => {
+  const messages = Object.values(err.errors ?? {})
+    .map((e) => e?.message)
+    .filter(Boolean);
+  return messages.length > 0 ? messages.join(", ") : "Validation failed.";
+};
+
+const clientErrorMessage = (err) => {
+  if (isCastError(err)) return "Invalid id";
+  if (isValidationError(err)) return validationErrorMessage(err);
+  if (isDuplicateKeyError(err)) return duplicateKeyMessage(err);
+  return null;
+};
 
 const serializeError = (err, nodeEnv = NODE_ENV) => {
+  const dbClientMessage = !err.statusCode ? clientErrorMessage(err) : null;
+  let message;
+  if (dbClientMessage) {
+    message = dbClientMessage;
+  } else if (nodeEnv === "production" && isUnexpectedError(err)) {
+    message = "Something went wrong";
+  } else {
+    message = err.message || "Something went wrong";
+  }
   const errorResponse = {
-    status: err.statusCode || (isCastError(err) ? 400 : 500),
-    message: isCastError(err)
-      ? "Invalid id"
-      : nodeEnv === "production" && isUnexpectedError(err)
-        ? "Something went wrong"
-        : err.message || "Something went wrong",
+    status: err.statusCode || (dbClientMessage ? 400 : 500),
+    message,
   };
 
   if (nodeEnv !== "production") {
