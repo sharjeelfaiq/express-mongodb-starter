@@ -6,7 +6,7 @@
 - Corrected the guidance for AI coding agents: `CLAUDE.md` and `AGENTS.md` now say to use CodeGraph and Graphify only when their local indexes exist, and `CLAUDE.md` lists `refresh` among the JWT purposes.
 - Added a `{ user: 1, createdAt: -1 }` index on the `notifications` collection so listing and deleting a user's notifications does not scan the entire collection. Mongoose builds the index the next time the API starts, which can take a while on a large collection (closes #179).
 - The server log now records the original error with its stack trace for every unexpected error (one with no `statusCode` that is not a Mongoose `CastError`). Since 4.4.0, production logged only "Something went wrong" for some of them, and never the stack. Responses do not change: in production, clients still get only "Something went wrong". Error messages can contain user data, such as an email address in a MongoDB duplicate key error, so restrict who can read your logs (#176, closes #174).
-- **Client-visible:** MongoDB duplicate key errors (`11000`) and Mongoose `ValidationError`s now return 400 with a clear message instead of 500 (without exposing internal collection or index names), and are no longer logged or reported as unexpected server failures (#PR, closes #177).
+- **Client-visible:** MongoDB duplicate key errors (`11000`) and Mongoose `ValidationError`s now return 400 with a clear message instead of 500 (without exposing internal collection or index names), and are no longer logged or reported as unexpected server failures (#188, closes #177).
 
 ## 4.4.0 (2026-12-22)
 
