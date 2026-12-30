@@ -27,7 +27,7 @@ const emailValidation = Joi.string().email().trim().lowercase().messages({
   "any.required": "Email is required.",
 });
 
-const passwordValidation = Joi.string().trim().min(6).messages({
+const passwordValidation = Joi.string().min(6).messages({
   "string.base": "Password should be a type of text.",
   "string.empty": "Password should not be empty.",
   "string.min": "Password must be at least 6 characters long.",

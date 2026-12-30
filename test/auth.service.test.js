@@ -78,6 +78,28 @@ test("signup hashes the password and emails a verification token", async () => {
   );
 });
 
+test("signup preserves leading and trailing password spaces", async () => {
+  const password = "  pass word  ";
+
+  mock.method(userRepository, "findUserByEmail", async () => null);
+  const create = mock.method(userRepository, "createUser", async () => ({
+    _id: "u1",
+  }));
+  setTestEmailSender(async () => true);
+
+  await authService.signup({
+    firstName: "Ada",
+    lastName: "L",
+    email: "spaces@test.dev",
+    password,
+  });
+
+  const storedHash = create.mock.calls[0].arguments[3];
+
+  assert.equal(await bcrypt.compare(password, storedHash), true);
+  assert.equal(await bcrypt.compare(password.trim(), storedHash), false);
+});
+
 test("signup deletes the new user when the email is not delivered", async () => {
   mock.method(userRepository, "findUserByEmail", async () => null);
   mock.method(userRepository, "createUser", async () => ({ _id: "u1" }));
@@ -131,16 +153,40 @@ test("signin checks a password even when the user does not exist", async () => {
 
   mock.method(userRepository, "findUserByEmailOrUsername", async () => null);
   const compare = mock.method(bcrypt, "compare");
+
   const attempt = "not-the-real-one";
 
   await assert.rejects(
     authService.signin({ email: "nobody@test.dev", password: attempt }),
     { status: 401, message: "Invalid email or password." },
   );
+
   assert.equal(compare.mock.callCount(), 1);
   const [compared, hash] = compare.mock.calls[0].arguments;
   assert.equal(compared, attempt);
   assert.equal(bcrypt.getRounds(hash), signupRounds);
+
+  compare.mock.resetCalls();
+
+  const spacedAttempt = "  not-the-real-one  ";
+
+  await assert.rejects(
+    authService.signin({
+      email: "nobody@test.dev",
+      password: spacedAttempt,
+    }),
+    { status: 401, message: "Invalid email or password." },
+  );
+
+  assert.equal(compare.mock.callCount(), 2);
+
+  const firstComparison = compare.mock.calls[0].arguments;
+  const secondComparison = compare.mock.calls[1].arguments;
+
+  assert.equal(firstComparison[0], spacedAttempt);
+  assert.equal(secondComparison[0], spacedAttempt.trim());
+  assert.equal(bcrypt.getRounds(firstComparison[1]), signupRounds);
+  assert.equal(bcrypt.getRounds(secondComparison[1]), signupRounds);
 });
 
 test("signin issues an access token and starts a session", async () => {
@@ -202,6 +248,39 @@ test("signin accepts a $2a$ hash stored by bcryptjs 2.x", async () => {
 
   assert.equal(verifyToken((await signin("Passw0rd!")).token).id, "u1");
   await assert.rejects(signin("wrong"), { status: 401 });
+});
+
+test("signin preserves password spaces and supports legacy trimmed passwords", async () => {
+  const password = "  pass word  ";
+  const newHash = await bcrypt.hash(password, 4);
+
+  mock.method(userRepository, "findUserByEmailOrUsername", async () => ({
+    _id: "u1",
+    password: newHash,
+    firstName: "Ada",
+    lastName: "L",
+    isEmailVerified: true,
+  }));
+  mockCreateSession();
+
+  const signin = (p) =>
+    authService.signin({ email: "a@test.dev", password: p });
+
+  // New accounts must use the exact password, including spaces.
+  assert.equal(verifyToken((await signin(password)).token).id, "u1");
+  await assert.rejects(signin(password.trim()), { status: 401 });
+
+  // Legacy accounts were stored with trimmed passwords.
+  const legacyHash = await bcrypt.hash(password.trim(), 4);
+  mock.method(userRepository, "findUserByEmailOrUsername", async () => ({
+    _id: "u2",
+    password: legacyHash,
+    firstName: "Ada",
+    lastName: "L",
+    isEmailVerified: true,
+  }));
+
+  assert.equal(verifyToken((await signin(password)).token).id, "u2");
 });
 
 test("signOut requires a valid access token", async () => {
@@ -409,6 +488,8 @@ test("forgotPassword mails a password-reset token", async () => {
 
 test("resetPassword only accepts password-reset tokens and stores a hash", async () => {
   const currentHash = await bcrypt.hash("OldPassw0rd!", 4);
+  const newPassword = "  NewPassw0rd!  ";
+
   const resetToken = (hash = currentHash) =>
     generateToken("u1", "password-reset", {
       pwd: passwordFingerprint(hash),
@@ -417,7 +498,7 @@ test("resetPassword only accepts password-reset tokens and stores a hash", async
   await assert.rejects(
     authService.resetPassword({
       token: generateToken("u1"),
-      password: "NewPassw0rd!",
+      password: newPassword,
     }),
     { status: 401 },
   );
@@ -427,10 +508,11 @@ test("resetPassword only accepts password-reset tokens and stores a hash", async
     "findUserWithPasswordById",
     async () => null,
   );
+
   await assert.rejects(
     authService.resetPassword({
       token: resetToken(),
-      password: "NewPassw0rd!",
+      password: newPassword,
     }),
     { status: 404 },
   );
@@ -439,19 +521,24 @@ test("resetPassword only accepts password-reset tokens and stores a hash", async
     _id: "u1",
     password: currentHash,
   }));
+
   const update = mock.method(
     userRepository,
     "replacePasswordIfUnchanged",
     async () => ({}),
   );
+
   await authService.resetPassword({
     token: resetToken(),
-    password: "NewPassw0rd!",
+    password: newPassword,
   });
+
   const [id, oldHash, newHash] = update.mock.calls[0].arguments;
+
   assert.equal(id, "u1");
   assert.equal(oldHash, currentHash);
-  assert.equal(await bcrypt.compare("NewPassw0rd!", newHash), true);
+  assert.equal(await bcrypt.compare(newPassword, newHash), true);
+  assert.equal(await bcrypt.compare(newPassword.trim(), newHash), false);
 });
 
 test("resetPassword refuses used, stale, and pre-fingerprint tokens", async () => {

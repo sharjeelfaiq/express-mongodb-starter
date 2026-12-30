@@ -149,7 +149,7 @@ components:
           type: string
           format: password
           minLength: 6
-          description: The server trims leading and trailing whitespace before validation. After trimming, the password must contain at least 6 characters and no more than 72 bytes when encoded as UTF-8.
+          description: "Password must contain at least 6 characters. Leading and trailing whitespace is preserved. Maximum length is 72 bytes when encoded as UTF-8."
           example: "Pa$$w0rd!"
     SigninRequest:
       type: object
@@ -191,7 +191,7 @@ components:
           type: string
           format: password
           minLength: 6
-          description: The server trims leading and trailing whitespace before validation. After trimming, the password must contain at least 6 characters and no more than 72 bytes when encoded as UTF-8.
+          description: "Password must contain at least 6 characters. Leading and trailing whitespace is preserved. Maximum length is 72 bytes when encoded as UTF-8."
           example: "N3wPa$$word"
     EmailRequest:
       type: object
