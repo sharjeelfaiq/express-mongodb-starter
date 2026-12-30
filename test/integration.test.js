@@ -1,3 +1,4 @@
+import "./helpers/env.js";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import mongoose from "mongoose";
@@ -18,26 +19,7 @@ let sent = [];
 before(async () => {
   mongo = await MongoMemoryServer.create();
   Object.assign(process.env, {
-    NODE_ENV: "test",
     DATABASE_URI: mongo.getUri(),
-    FRONTEND_URL: "http://localhost:3000",
-    BACKEND_URL: "http://localhost:8000",
-    JWT_SECRET_KEY: "integration-test-secret",
-    JWT_SHORT_EXPIRY: "15m",
-    COOKIE_NAME: "access_token",
-    COOKIE_HTTP_ONLY: "true",
-    COOKIE_SAME_SITE: "lax",
-    COOKIE_PATH: "/",
-    COOKIE_SHORT_EXPIRY: "900000",
-    COOKIE_LONG_EXPIRY: "604800000",
-    EMAIL_HOST: "localhost",
-    EMAIL_SERVICE: "test",
-    EMAIL_PORT: "587",
-    USER_EMAIL: "test@example.com",
-    USER_PASSWORD: "test-password",
-    CLOUDINARY_CLOUD_NAME: "test",
-    CLOUDINARY_API_KEY: "test",
-    CLOUDINARY_API_SECRET: "test",
     METRICS_TOKEN: "integration-metrics-secret",
     // Every request here comes from 127.0.0.1; rate limits have their own tests.
     RATE_LIMIT_GLOBAL_MAX: "1000",

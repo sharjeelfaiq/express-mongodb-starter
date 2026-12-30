@@ -8,7 +8,8 @@ import { test } from "node:test";
 // helpers/env.js fills process.env with every required variable BEFORE
 // anything under src/ is imported; the child processes inherit it, so the
 // only difference between the two cases is the .env file in the cwd.
-import "./helpers/env.js";
+import { testEnv } from "./helpers/env.js";
+import { env } from "#config/env.config.js";
 
 const envConfigUrl = new URL("../src/config/env.config.js", import.meta.url);
 
@@ -59,6 +60,11 @@ test("envFileLoaded is true when a .env file was loaded", async () => {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("the test setup sets every variable, so a developer's .env cannot change the tests", () => {
+  const missing = Object.keys(env).filter((name) => !(name in testEnv));
+  assert.deepEqual(missing, [], "add these to test/helpers/env.js");
 });
 
 // Loads env.config.js in a child process with these variables on top of

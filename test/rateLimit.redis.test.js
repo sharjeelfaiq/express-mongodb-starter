@@ -19,16 +19,11 @@ test("startup fails with a clear error when Redis cannot be reached", () => {
       "./test/helpers/env.js",
       "--input-type=module",
       "-e",
-      "await import('./src/lib/redis.lib.js');",
+      // After helpers/env.js, which clears REDIS_URL.
+      `process.env.REDIS_URL = "redis://user:secret-password@127.0.0.1:1";
+      await import("./src/lib/redis.lib.js");`,
     ],
-    {
-      env: {
-        ...process.env,
-        REDIS_URL: "redis://user:secret-password@127.0.0.1:1",
-      },
-      encoding: "utf8",
-      timeout: 30_000,
-    },
+    { encoding: "utf8", timeout: 30_000 },
   );
   const output = result.stdout + result.stderr;
   assert.equal(result.status, 1);
