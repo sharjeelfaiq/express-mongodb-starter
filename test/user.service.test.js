@@ -59,6 +59,49 @@ test("updateById 404s for a missing user", async () => {
   assert.equal(find.mock.callCount(), 0);
 });
 
+test("updateById returns 400 when the body is missing and there is no avatar", async () => {
+  const update = mock.method(
+    userRepository,
+    "updateUserById",
+    async () => ({}),
+  );
+  await assert.rejects(userService.updateById("1", undefined), {
+    status: 400,
+    message: "Nothing to update",
+  });
+  await assert.rejects(userService.updateById("1", null), {
+    status: 400,
+    message: "Nothing to update",
+  });
+  await assert.rejects(userService.updateById("1", {}), {
+    status: 400,
+    message: "Nothing to update",
+  });
+  assert.equal(update.mock.callCount(), 0);
+});
+
+test("updateById accepts an avatar-only update when the body is missing", async () => {
+  const update = mock.method(
+    userRepository,
+    "updateUserById",
+    async (_, data) => data,
+  );
+
+  const result = await userService.updateById("1", undefined, {
+    avatar: [{ path: "https://cdn.test/a.png" }],
+  });
+
+  assert.deepEqual(update.mock.calls[0].arguments, [
+    "1",
+    { profilePicture: "https://cdn.test/a.png" },
+  ]);
+  assert.equal(result.message, "User updated successfully");
+
+  // In-memory test uploads have no path or filename.
+  await userService.updateById("1", {}, { avatar: [{ buffer: "png" }] });
+  assert.equal(update.mock.callCount(), 2);
+});
+
 test("updateById persists only editable fields and the uploaded avatar", async () => {
   const update = mock.method(
     userRepository,

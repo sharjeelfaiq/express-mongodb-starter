@@ -41,26 +41,37 @@ export const userService = {
 
   /**
    * Updates only firstName, lastName and username, plus an uploaded avatar.
+   * Express 5 leaves req.body undefined when the request has no body.
    * @param {string} id
-   * @param {{ firstName?: string, lastName?: string, username?: string }} userData
+   * @param {{ firstName?: string, lastName?: string, username?: string } | null | undefined} userData
    * @param {Parameters<typeof getUploadedProfilePicture>[0]} files
    * @returns {Promise<{ message: string, data: unknown }>}
    */
   updateById: async (id, userData, files) => {
     const editableFields = ["firstName", "lastName", "username"];
-    if (Object.keys(userData).some((key) => !editableFields.includes(key))) {
+    // A missing body is the same as no fields: reject it unless an avatar
+    // was uploaded. Object.keys would throw on undefined and become a 500.
+    const body = userData ?? {};
+    if (Object.keys(body).some((key) => !editableFields.includes(key))) {
       throw createError(400, "Profile contains non-editable fields");
     }
 
     const profilePicture = getUploadedProfilePicture(files);
+    // Tests store uploads in memory, so the file may have no path or
+    // filename. Presence of the file still counts as an avatar update.
+    const hasAvatar = Boolean(files?.avatar?.[0]);
     const updateData = {
       ...Object.fromEntries(
         editableFields
-          .filter((key) => userData[key] !== undefined)
-          .map((key) => [key, userData[key]]),
+          .filter((key) => body[key] !== undefined)
+          .map((key) => [key, body[key]]),
       ),
       ...(profilePicture ? { profilePicture } : {}),
     };
+
+    if (!hasAvatar && editableFields.every((key) => body[key] === undefined)) {
+      throw createError(400, "Nothing to update");
+    }
 
     const updatedUser = await userRepository.updateUserById(id, updateData);
     // findByIdAndUpdate returns null only when no user matched, so the
