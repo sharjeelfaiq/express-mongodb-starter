@@ -348,6 +348,37 @@ test("multipart profile updates check the owner, the avatar, and the text fields
   assert.equal(untouched?.firstName, "Test");
 });
 
+test("a profile update with no body returns 400 and an avatar-only update still works", async () => {
+  const owner = await makeUser("nobody@example.com");
+  const cookie = authCookie(owner);
+  const png = new Blob([new Uint8Array(16)], { type: "image/png" });
+
+  const missing = await request(`/api/v1/users/${owner.id}`, {
+    method: "PATCH",
+    cookie,
+  });
+  assert.equal(missing.status, 400);
+  assert.equal(missing.body.message, "Nothing to update");
+
+  const empty = await request(`/api/v1/users/${owner.id}`, {
+    method: "PATCH",
+    body: {},
+    cookie,
+  });
+  assert.equal(empty.status, 400);
+  assert.equal(empty.body.message, "Nothing to update");
+
+  const avatarOnly = new FormData();
+  avatarOnly.append("avatar", png, "avatar.png");
+  const uploaded = await request(`/api/v1/users/${owner.id}`, {
+    method: "PATCH",
+    form: avatarOnly,
+    cookie,
+  });
+  assert.equal(uploaded.status, 200);
+  assert.equal(uploaded.body.data.firstName, "Test");
+});
+
 test("health details are for operators with the metrics token, not for users", async () => {
   const admin = await makeUser("health-admin@example.com");
   await UserModel.updateOne({ _id: admin._id }, { role: "admin" });

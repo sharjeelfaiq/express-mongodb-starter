@@ -386,7 +386,7 @@
           "name": "Update User",
           "request": {
             "method": "PATCH",
-            "description": "Only the signed-in owner may update firstName, lastName, username, or avatar. The response excludes the password hash. Avatar uploads are limited to 5 MB and require Cloudinary credentials.",
+            "description": "Only the signed-in owner may update firstName, lastName, username, or avatar. A request with no body and no avatar returns 400. The response excludes the password hash. Avatar uploads are limited to 5 MB and require Cloudinary credentials.",
             "header": [
               {
                 "key": "Cookie",

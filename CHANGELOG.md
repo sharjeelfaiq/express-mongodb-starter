@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Client-visible:** `PATCH /api/v1/users/{id}` now returns 400 "Nothing to update" when the request has no body and no avatar, instead of 500. An avatar-only update still succeeds (closes #197).
 - **Security:** `verifyToken` now restricts JWT verification to `HS256` (`algorithms: ["HS256"]`) and `generateToken` explicitly signs with `HS256`, rejecting tokens signed with other algorithms such as `HS384` (#187, closes #164).
 - Corrected the guidance for AI coding agents: `CLAUDE.md` and `AGENTS.md` now say to use CodeGraph and Graphify only when their local indexes exist, and `CLAUDE.md` lists `refresh` among the JWT purposes.
 - Added a `{ user: 1, createdAt: -1 }` index on the `notifications` collection so listing and deleting a user's notifications does not scan the entire collection. Mongoose builds the index the next time the API starts, which can take a while on a large collection (closes #179).
