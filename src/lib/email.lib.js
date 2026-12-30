@@ -94,7 +94,8 @@ const processTemplate = (template, variables) => {
     );
   }
   const unmatched = processed.match(/\$\{.+?\}/g);
-  if (unmatched) logger.warn("Unmatched template variables:", unmatched);
+  if (unmatched)
+    logger.warn(`Unmatched template variables: ${unmatched.join(", ")}`);
   return processed;
 };
 
@@ -108,7 +109,8 @@ const sendMail = async ({ to, subject, html }) => {
       html,
     });
   } catch (error) {
-    if (NODE_ENV !== "production") logger.error("[Email Send Error]", error);
+    // Only the message: the error object can hold SMTP details.
+    logger.error(`[Email Send Error] ${error.message}`);
     throw createError(500, "Failed to send email.");
   }
 };

@@ -8,7 +8,7 @@ Sign-in checks the password against a dummy bcrypt hash when the email or userna
 
 `GET /metrics` requires a separate bearer token when `METRICS_TOKEN` is configured and returns 404 when it is not. It exposes route-template request counts, durations, and error totals without raw URLs, payloads, or credentials. `GET /health/details`, which shows database status, memory use, URLs, and which services are configured, uses the same token and answers the same way, so signed-in users, including admins, cannot read it. Keep the token private and use HTTPS or a trusted private network.
 
-The server log records the original message and stack trace of every unexpected error, also in production, where the client gets only "Something went wrong". These messages can contain user data, such as an email address in a MongoDB duplicate key error, so restrict who can read the logs.
+The server log records the original message and stack trace of every unexpected error, also in production, where the client gets only "Something went wrong". These messages can contain user data, such as an email address in a MongoDB duplicate key error. The log also records why an email could not be sent, and an SMTP error message can contain an email address too, so restrict who can read the logs.
 
 If you register an error reporter (`setErrorReporter` in `src/lib/errorReporter.lib.js`), it receives the original error object, including its message and stack, plus the request method and path (with query string) for every 5xx response. Nothing is sent without a registered reporter. Review what your reporter forwards to a third party, since messages or query strings may contain user-supplied data.
 

@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 
 import { env } from "#config/env.config.js";
 import { sendEmail } from "#lib/email.lib.js";
+import { logger } from "#lib/logger.lib.js";
 import { generateOtp } from "#lib/otp.lib.js";
 
 // No test sender is installed in this file, so sendEmail runs for real up to the SMTP transport.
@@ -69,6 +70,15 @@ test("sendEmail maps transport failures to a 500", async () => {
       otpCode: "1",
     }),
     { status: 500, message: "Failed to send email." },
+  );
+});
+
+test("sendEmail logs the names of template variables that were not filled", async (t) => {
+  const warn = t.mock.method(logger, "warn", () => {});
+  await sendEmail("otp-email", { email: "a@test.dev", subject: "s" });
+  assert.deepEqual(
+    warn.mock.calls.map((call) => call.arguments),
+    [["Unmatched template variables: ${otpCode}"]],
   );
 });
 
