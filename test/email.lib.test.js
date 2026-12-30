@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
 import nodemailer from "nodemailer";
 
+import { env } from "#config/env.config.js";
 import { sendEmail } from "#lib/email.lib.js";
 import { generateOtp } from "#lib/otp.lib.js";
 
@@ -93,7 +94,7 @@ const render = async (type) => {
 test("every template fills APP_NAME and the current year, with no placeholders left", async () => {
   for (const type of Object.keys(TEMPLATES)) {
     const html = await render(type);
-    assert.match(html, /Express MongoDB Starter/, type);
+    assert.ok(html.includes(env.APP_NAME), type);
     assert.match(html, new RegExp(String(new Date().getFullYear())), type);
     assert.doesNotMatch(html, /\$\{[^}]+\}/, type);
     assert.doesNotMatch(html, /App Service|2025/, type);

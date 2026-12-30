@@ -14,7 +14,7 @@ import { authService } from "#api/auth/auth.service.js";
 import { otpService } from "#api/otp/otp.service.js";
 import { emailService } from "#api/email/email.service.js";
 
-// helpers/env.js sets no RATE_LIMIT_* values, so the defaults apply:
+// The limits set in helpers/env.js, which match the defaults:
 // 5 per window on email-sending routes, 10 on sign-in, reset, and OTP verify.
 const EMAIL_MAX = 5;
 const ATTEMPT_MAX = 10;
