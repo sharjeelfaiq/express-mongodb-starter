@@ -6,7 +6,7 @@ Express 5 and MongoDB starter API with cookie based JWT authentication, email ve
 
 ## Setup
 
-Use Node.js 24 or later (`.nvmrc` pins 24.23.0, which CI uses and the Docker image matches) and npm 10 or later. Copy `.env.example` to `.env`, set MongoDB, SMTP, Cloudinary, a JWT secret, and `APP_NAME` (your product name in emails), then run:
+Use Node.js 24 or later and npm 10 or later. CI tests both the development version pinned in `.nvmrc` and the Node.js release line in `Dockerfile`. Copy `.env.example` to `.env`, set MongoDB, SMTP, Cloudinary, a JWT secret, and `APP_NAME` (your product name in emails), then run:
 
 ```bash
 npm ci
@@ -64,7 +64,7 @@ docker compose up --build
 curl http://localhost:8000/health
 ```
 
-This starts the API, MongoDB, and [MailDev](https://github.com/maildev/maildev), a fake SMTP server. Verification and password reset emails appear in the MailDev inbox at http://localhost:1080. Settings come from `.env.example`; Cloudinary values are placeholders, so avatar uploads need real credentials.
+This starts the API, MongoDB, and [MailDev](https://github.com/maildev/maildev), a fake SMTP server. Run `docker compose exec api node -v` in another terminal to check the exact Node.js version in the running image. Verification and password reset emails appear in the MailDev inbox at http://localhost:1080. Settings come from `.env.example`; Cloudinary values are placeholders, so avatar uploads need real credentials.
 
 ## Checks
 
@@ -76,7 +76,7 @@ npm test
 npm run test:coverage   # runs the tests under c8 and fails below 80% line coverage (.c8rc.json)
 ```
 
-Tests use `mongodb-memory-server` and may download a MongoDB binary on the first run. If the download is unavailable, set `MONGOMS_SYSTEM_BINARY` to the path of a compatible local `mongod` executable before running tests. They set their own test environment, use port 0, and stub email delivery. The test command fails if no test succeeds. Every test file except `test/integration.test.js` is a unit test that mocks repositories, models, or the database connection and needs no database; `test/integration.test.js` exercises the HTTP API against an in-memory MongoDB. CI runs `npm ci`, `npm audit --audit-level=high`, lint, format check, typecheck, and the tests with the coverage gate on the Node version in `.nvmrc`. A separate weekly workflow (`.github/workflows/dep-check.yml`, also runnable manually) writes `npm outdated` and `npm audit` summaries to the job log and fails when a high-severity advisory is found.
+Tests use `mongodb-memory-server` and may download a MongoDB binary on the first run. If the download is unavailable, set `MONGOMS_SYSTEM_BINARY` to the path of a compatible local `mongod` executable before running tests. They set their own test environment, use port 0, and stub email delivery. The test command fails if no test succeeds. Every test file except `test/integration.test.js` is a unit test that mocks repositories, models, or the database connection and needs no database; `test/integration.test.js` exercises the HTTP API against an in-memory MongoDB. CI runs `npm ci`, `npm audit --audit-level=high`, lint, format check, typecheck, and the tests with the coverage gate on both Node versions from `.nvmrc` and `Dockerfile`, each with a Redis service. A separate weekly workflow (`.github/workflows/dep-check.yml`, also runnable manually) writes `npm outdated` and `npm audit` summaries to the job log and fails when a high-severity advisory is found.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and [CHANGELOG.md](CHANGELOG.md) for changes in this checkout.
 

@@ -17,7 +17,7 @@ npm run test:coverage    # same under c8; fails below the line-coverage threshol
 docker compose up --build  # API + MongoDB + MailDev (fake SMTP), no external accounts
 ```
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm audit --audit-level=high`, lint, format:check, typecheck, and test:coverage on the Node version in `.nvmrc` (24.23.0). `.github/workflows/dep-check.yml` runs weekly (and on demand) to report `npm outdated` and `npm audit`.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm audit --audit-level=high`, lint, format:check, typecheck, and test:coverage on both Node versions from `.nvmrc` and `Dockerfile`. `.github/workflows/dep-check.yml` runs weekly (and on demand) to report `npm outdated` and `npm audit`.
 
 Tests use the built-in `node:test` runner. `scripts/run-tests.mjs` runs every `test/*.test.js` and fails if zero tests pass. `test/integration.test.js` drives the HTTP API with `mongodb-memory-server` (downloads a MongoDB binary on first run, or uses `MONGOMS_SYSTEM_BINARY`); other test files need no database and may stub repositories or models with `mock.method` or run an isolated HTTP app. `test/rateLimit.redis.test.js` runs against a real Redis only when `TEST_REDIS_URL` is set (CI starts a Redis service); otherwise those tests are skipped. Unit test files must `import "./helpers/env.js"` first, because env is parsed at import time; it must set every variable in `env.config.js`, or the developer's `.env` fills the gap. To run a subset, bypass the wrapper: `node --test --test-name-pattern="<pattern>" test/<file>.test.js`.
 

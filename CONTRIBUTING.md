@@ -8,7 +8,7 @@ Look for issues labeled `good first issue` or `help wanted`. To claim an issue, 
 
 ## Setup
 
-Use Node.js 24 or later (`.nvmrc` pins the version CI uses) and npm 10 or later. After cloning, run `npm ci`. Copy `.env.example` to `.env` and supply local MongoDB, SMTP, and Cloudinary settings when running the API. Tests set their own environment and do not require `.env`. Docker Compose provides MongoDB and MailDev for local development; avatar uploads still need Cloudinary credentials.
+Use Node.js 24 or later and npm 10 or later. CI tests both the version pinned in `.nvmrc` and the version from `Dockerfile`. After cloning, run `npm ci`. Copy `.env.example` to `.env` and supply local MongoDB, SMTP, and Cloudinary settings when running the API. Tests set their own environment and do not require `.env`. Docker Compose provides MongoDB and MailDev for local development; avatar uploads still need Cloudinary credentials.
 
 Before submitting a change, run:
 

@@ -5,7 +5,11 @@ on:
 permissions:
   contents: read
 jobs:
-  checks:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [.nvmrc, Dockerfile]
     runs-on: ubuntu-latest
     # Lets test/rateLimit.redis.test.js run against a real Redis.
     services:
@@ -20,9 +24,25 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
+      - name: Read Node version
+        id: node
+        shell: bash
+        run: |
+          if [[ "${{ matrix.source }}" == ".nvmrc" ]]; then
+            version=$(cat .nvmrc)
+          else
+            version=$(sed -nE 's/^FROM +node:([0-9.]+)-alpine.*$/\1/p' Dockerfile)
+          fi
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::Expected one numeric Node version in ${{ matrix.source }}"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v6
         with:
-          node-version-file: .nvmrc
+          node-version: ${{ steps.node.outputs.version }}
+          # A cached patch can lag behind the floating Alpine tag.
+          check-latest: ${{ matrix.source == 'Dockerfile' }}
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
@@ -33,3 +53,11 @@ jobs:
       - run: npm run test:coverage
         env:
           TEST_REDIS_URL: redis://localhost:6379
+
+  # Branch protection requires this exact check name.
+  checks:
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.test.result }}" = success

@@ -191,7 +191,8 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
       assert.match(access, /Max-Age=900;/);
       assert.match(refresh, /HttpOnly/);
       assert.match(refresh, /Path=\/api\/v1\/auth;/);
-      if (seconds) assert.match(refresh, /Max-Age=60479[89];/);
+      // Creating the session and setting the cookie can happen in the same millisecond.
+      if (seconds) assert.match(refresh, /Max-Age=(?:604800|60479[89]);/);
       else assert.doesNotMatch(refresh, /Max-Age|Expires/);
       assert.equal(
         (

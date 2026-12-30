@@ -10,6 +10,7 @@
 - **Breaking:** passwords are no longer trimmed during signup and password reset, preserving leading and trailing whitespace. Sign-in retains backward compatibility with passwords previously stored after trimming (#190, closes #161).
 - The tests no longer read settings from your `.env`. Changing optional settings such as `APP_NAME`, `CORS_ORIGINS` or `REDIS_URL` there used to make tests fail, and with a working `REDIS_URL` the tests deleted the rate limit counts in that Redis. `test/helpers/env.js` now sets every variable, and a test fails when a new one is missing there (#211, closes #195).
 - `package.json` is now marked `"private": true`, so an accidental `npm publish` in the project folder is refused. If you publish your own project to npm, remove that line. `allowScripts` now allows `mongodb-memory-server` without a version, because the versioned entry went out of date with each update and npm 12 then skipped the install script (#210, closes #194).
+- CI runs the full suite, including Redis tests, on the Node.js versions from `.nvmrc` and `Dockerfile` (#215, closes #163).
 
 ## 4.4.0 (2026-12-22)
 
